@@ -1,0 +1,1027 @@
+﻿<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>جدول پیمانه‌ای</title>
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000;
+  --text:#eefaff;
+  --muted:#9bb1bd;
+  --cyan:#5de7ff;
+  --line:rgba(167,222,235,.2);
+}
+
+*{
+  box-sizing:border-box;
+}
+
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  min-width:100%;
+  min-height:100%;
+  background:#000;
+  color:var(--text);
+  font-family:Tahoma,"Segoe UI",Arial,sans-serif;
+}
+
+body{
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+
+.app{
+  width:100%;
+  height:100%;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  background:#000;
+}
+
+.stage{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  width:100%;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+
+#canvas{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  touch-action:manipulation;
+  cursor:crosshair;
+}
+
+.hud{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:clamp(20px,5vh,48px) 16px 16px;
+}
+
+.title{
+  margin:0;
+  font-size:clamp(20px,3.2vw,36px);
+  font-weight:400;
+  color:#f5fdff;
+  text-shadow:0 0 22px rgba(77,220,255,.3);
+}
+
+.title:after{
+  content:"";
+  display:block;
+  width:48px;
+  height:2px;
+  margin:12px auto 0;
+  background:linear-gradient(
+    90deg,
+    #ff4fd8,
+    #54eaff,
+    #ffe45b
+  );
+}
+
+.k-display{
+  margin-top:clamp(15px,3.5vh,32px);
+  font:500 clamp(16px,2vw,24px)/1.4
+        "Segoe UI",Tahoma,sans-serif;
+  direction:ltr;
+  color:#d8edf3;
+}
+
+.k-display span{
+  color:var(--cyan);
+  font-variant-numeric:tabular-nums;
+}
+
+.credit{
+  position:absolute;
+  bottom:18px;
+  font-size:11px;
+  color:#78909b;
+}
+
+.watermark{
+  position:absolute;
+  bottom:18px;
+  left:19px;
+  direction:ltr;
+  color:rgba(191,221,228,.45);
+  font:italic 12px Georgia,serif;
+  letter-spacing:1px;
+}
+
+.control-bar{
+  position:relative;
+  z-index:2;
+  width:min(720px,calc(100% - 30px));
+  padding:13px 18px max(15px,env(safe-area-inset-bottom));
+  margin:0 auto;
+  flex:0 0 auto;
+  background:rgba(8,14,17,.92);
+  border-top:1px solid var(--line);
+  text-align:right;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+
+.control-label{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  color:#dff4f7;
+  font-size:13px;
+  line-height:1.8;
+}
+
+.control-label small{
+  color:var(--muted);
+  font-size:11px;
+}
+
+.value{
+  direction:ltr;
+  color:var(--cyan);
+  font:600 14px "Segoe UI",Tahoma,sans-serif;
+  white-space:nowrap;
+}
+
+.range{
+  display:block;
+  width:100%;
+  height:24px;
+  margin:5px 0 0;
+  accent-color:var(--cyan);
+  cursor:pointer;
+  direction:ltr;
+}
+
+.range::-webkit-slider-runnable-track{
+  height:4px;
+  border-radius:4px;
+  background:linear-gradient(
+    90deg,
+    #ff4fd8,
+    #50eaff,
+    #ffe15c
+  );
+}
+
+.range::-webkit-slider-thumb{
+  width:18px;
+  height:18px;
+  margin-top:-7px;
+  border:2px solid #ddfbff;
+  border-radius:50%;
+  background:#071217;
+  box-shadow:0 0 12px #54eaff;
+}
+
+.range::-moz-range-track{
+  height:4px;
+  border-radius:4px;
+  background:linear-gradient(
+    90deg,
+    #ff4fd8,
+    #50eaff,
+    #ffe15c
+  );
+}
+
+.range::-moz-range-thumb{
+  width:15px;
+  height:15px;
+  border:2px solid #ddfbff;
+  border-radius:50%;
+  background:#071217;
+  box-shadow:0 0 12px #54eaff;
+}
+
+/* -------------------------------
+   دکمه موسیقی شیشه‌ای
+-------------------------------- */
+
+.music-control{
+  display:flex;
+  justify-content:center;
+  margin-top:10px;
+}
+
+#musicBtn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+
+  min-width:165px;
+  padding:10px 22px;
+
+  border:1px solid rgba(93,231,255,.45);
+  border-radius:30px;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(93,231,255,.10),
+      rgba(255,79,216,.07)
+    );
+
+  color:#dffaff;
+
+  font-family:Tahoma,"Segoe UI",Arial,sans-serif;
+  font-size:13px;
+
+  cursor:pointer;
+
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+
+  box-shadow:
+    0 0 15px rgba(84,234,255,.12),
+    inset 0 0 15px rgba(84,234,255,.04);
+
+  transition:
+    transform .25s ease,
+    box-shadow .25s ease,
+    border-color .25s ease,
+    color .25s ease;
+}
+
+#musicBtn:hover{
+  border-color:#54eaff;
+
+  box-shadow:
+    0 0 22px rgba(84,234,255,.30),
+    inset 0 0 15px rgba(84,234,255,.08);
+
+  transform:translateY(-1px);
+}
+
+#musicBtn:active{
+  transform:scale(.97);
+}
+
+#musicBtn.playing{
+  color:#5de7ff;
+  border-color:#5de7ff;
+
+  box-shadow:
+    0 0 20px rgba(84,234,255,.35),
+    inset 0 0 18px rgba(84,234,255,.08);
+}
+
+#musicIcon{
+  font-size:15px;
+  line-height:1;
+  width:18px;
+  text-align:center;
+}
+
+#musicText{
+  white-space:nowrap;
+}
+
+.help{
+  margin:4px 0 0;
+  color:#91a9b2;
+  font-size:11px;
+  line-height:1.8;
+}
+
+*:focus-visible{
+  outline:2px solid var(--cyan);
+  outline-offset:3px;
+}
+
+@media(max-width:600px){
+
+  .control-bar{
+    width:100%;
+    padding:10px 12px max(12px,env(safe-area-inset-bottom));
+  }
+
+  .control-label{
+    font-size:12px;
+  }
+
+  .help{
+    display:none;
+  }
+
+  .hud{
+    padding-top:24px;
+  }
+
+  .credit{
+    bottom:13px;
+  }
+
+  .watermark{
+    bottom:13px;
+    left:13px;
+  }
+
+  #musicBtn{
+    min-width:150px;
+    padding:9px 18px;
+    font-size:12px;
+  }
+}
+
+
+@media(max-height:520px){
+  .hud{
+    padding-top:14px;
+  }
+
+  .title{
+    font-size:clamp(18px,2.6vw,28px);
+  }
+
+  .title:after{
+    margin-top:8px;
+  }
+
+  .k-display{
+    margin-top:10px;
+    font-size:16px;
+  }
+
+  .credit,
+  .watermark{
+    bottom:10px;
+  }
+
+  .control-bar{
+    padding-top:8px;
+    padding-bottom:max(9px,env(safe-area-inset-bottom));
+  }
+
+  .music-control{
+    margin-top:5px;
+  }
+
+  #musicBtn{
+    padding:7px 16px;
+    min-width:140px;
+  }
+
+  .help{
+    display:none;
+  }
+}
+
+</style>
+</head>
+
+<body>
+<!-- GeoGebra Notes embed-ready build -->
+
+<div class="app">
+
+  <main
+    class="stage"
+    aria-label="بوم رسم جدول ضرب پیمانه‌ای"
+  >
+
+    <canvas
+      id="canvas"
+      aria-label="نمایش زنده هنر نئونی جدول پیمانه‌ای">
+    </canvas>
+
+    <div class="hud" aria-hidden="true">
+
+      <h1 class="title">
+        جلوه‌ی بصری جدول پیمانه‌ای
+      </h1>
+
+      <div class="k-display">
+        K =
+        <span id="kHud">2.00</span>
+      </div>
+
+      <div class="credit">
+        طراح : علی پناه
+      </div>
+
+      <div class="watermark">
+        Alipanah
+      </div>
+
+    </div>
+
+  </main>
+
+
+  <section
+    class="control-bar"
+    aria-label="کنترل‌های تصویری و موسیقی">
+
+    <div class="control-label">
+
+      <label for="kRange">
+        ضریب پیمانه‌ای K
+      </label>
+
+      <span
+        class="value"
+        id="kValue">
+        2.00
+      </span>
+
+    </div>
+
+
+    <input
+      class="range"
+      id="kRange"
+      type="range"
+      min="0.10"
+      max="30.00"
+      step="0.01"
+      value="2.00"
+      aria-label="نوار تغییر ضریب پیمانه‌ای K"
+      aria-valuemin="0.10"
+      aria-valuemax="30.00"
+      aria-valuenow="2.00"
+    >
+
+
+    <!-- دکمه موسیقی -->
+
+    <div class="music-control">
+
+      <button
+        id="musicBtn"
+        type="button"
+        aria-label="پخش موسیقی">
+
+        <span id="musicIcon">
+          ▶
+        </span>
+
+        <span id="musicText">
+          پخش موسیقی
+        </span>
+
+      </button>
+
+    </div>
+
+
+    <p class="help">
+      برای تغییر ضریب، نوار را جابه‌جا کنید؛ حرکت خودکار ادامه دارد.
+    </p>
+
+  </section>
+
+</div>
+
+
+<!-- فایل موسیقی جدید -->
+
+<audio
+  id="bgMusic"
+  loop
+  preload="auto">
+
+  <source
+    src="https://uploadkon.ir/uploads/2d4c25_26Interstellar-Day-One-.mp3"
+    type="audio/mpeg">
+
+</audio>
+
+
+<script>
+
+(() => {
+
+'use strict';
+
+
+/* ==============================
+   تنظیمات اصلی
+============================== */
+
+const canvas =
+  document.getElementById('canvas');
+
+const ctx =
+  canvas.getContext('2d');
+
+const range =
+  document.getElementById('kRange');
+
+const value =
+  document.getElementById('kValue');
+
+const hud =
+  document.getElementById('kHud');
+
+
+const N = 1000;
+
+const MIN_K = 0.10;
+
+const MAX_K = 30.00;
+
+const SPEED = 0.72;
+
+
+let W = 0;
+
+let H = 0;
+
+let DPR = 1;
+
+let K = 2;
+
+let direction = 1;
+
+let lastTime = 0;
+
+
+/* ==============================
+   رنگ‌ها - پالت اصلی
+============================== */
+
+const colors = [
+
+  '#ff3fca',
+  '#ff557e',
+  '#ffb84d',
+  '#fff05b',
+  '#4ff2bd',
+  '#39d9ff',
+  '#667dff',
+  '#c76dff'
+
+];
+
+
+/* ==============================
+   تنظیم اندازه Canvas
+============================== */
+
+function fit(){
+
+  DPR =
+    Math.min(
+      window.devicePixelRatio || 1,
+      2
+    );
+
+  W = canvas.clientWidth;
+
+  H = canvas.clientHeight;
+
+  canvas.width =
+    Math.max(
+      1,
+      Math.floor(W * DPR)
+    );
+
+  canvas.height =
+    Math.max(
+      1,
+      Math.floor(H * DPR)
+    );
+
+  ctx.setTransform(
+    DPR,
+    0,
+    0,
+    DPR,
+    0,
+    0
+  );
+
+  draw();
+}
+
+
+/* ==============================
+   ایجاد رنگ بینابینی
+============================== */
+
+function colorAt(t){
+
+  const x =
+    (t % 1) *
+    (colors.length - 1);
+
+  const i =
+    Math.min(
+      colors.length - 2,
+      Math.floor(x)
+    );
+
+  const f =
+    x - i;
+
+  const a =
+    colors[i].slice(1);
+
+  const b =
+    colors[i + 1].slice(1);
+
+  const hex =
+    n => parseInt(n,16);
+
+  return `rgb(
+    ${Math.round(
+      hex(a.slice(0,2)) * (1-f) +
+      hex(b.slice(0,2)) * f
+    )},
+
+    ${Math.round(
+      hex(a.slice(2,4)) * (1-f) +
+      hex(b.slice(2,4)) * f
+    )},
+
+    ${Math.round(
+      hex(a.slice(4)) * (1-f) +
+      hex(b.slice(4)) * f
+    )}
+  )`;
+}
+
+
+/* ==============================
+   تغییر K
+============================== */
+
+function setK(next){
+
+  K =
+    Math.max(
+      MIN_K,
+      Math.min(
+        MAX_K,
+        Number(next) || MIN_K
+      )
+    );
+
+  range.value =
+    K.toFixed(2);
+
+  value.textContent =
+    K.toFixed(2);
+
+  hud.textContent =
+    K.toFixed(2);
+
+  range.setAttribute(
+    'aria-valuenow',
+    K.toFixed(2)
+  );
+
+  draw();
+}
+
+
+/* ==============================
+   رسم جدول پیمانه‌ای
+============================== */
+
+function draw(){
+
+  const cx = W / 2;
+
+  const cy =
+    H / 2 +
+    Math.min(
+      18,
+      H * .025
+    );
+
+  const r =
+    Math.max(
+      20,
+      Math.min(
+        W * .43,
+        H * .42
+      )
+    );
+
+
+  ctx.clearRect(
+    0,
+    0,
+    W,
+    H
+  );
+
+
+  ctx.save();
+
+  ctx.globalCompositeOperation =
+    'lighter';
+
+  ctx.lineCap =
+    'round';
+
+  ctx.lineWidth =
+    Math.max(
+      .42,
+      Math.min(
+        1.05,
+        1.8 - DPR * .28
+      )
+    );
+
+
+  const step =
+    Math.PI * 2 / N;
+
+
+  for(let i = 0; i < N; i++){
+
+    const a =
+      step * i -
+      Math.PI / 2;
+
+    const b =
+      step * ((K * i) % N) -
+      Math.PI / 2;
+
+
+    ctx.strokeStyle =
+      colorAt(i / N);
+
+
+    ctx.globalAlpha =
+      .12 +
+      .28 *
+      (
+        .5 +
+        .5 *
+        Math.sin(
+          Math.PI * i / N
+        )
+      );
+
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+      cx + Math.cos(a) * r,
+      cy + Math.sin(a) * r
+    );
+
+    ctx.lineTo(
+      cx + Math.cos(b) * r,
+      cy + Math.sin(b) * r
+    );
+
+    ctx.stroke();
+
+  }
+
+
+  /* دایره بیرونی */
+
+  ctx.globalCompositeOperation =
+    'source-over';
+
+  ctx.globalAlpha = .45;
+
+  ctx.strokeStyle =
+    'rgba(152,219,230,.28)';
+
+  ctx.lineWidth = 1;
+
+
+  ctx.beginPath();
+
+  ctx.arc(
+    cx,
+    cy,
+    r,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+
+/* ==============================
+   کنترل K
+============================== */
+
+range.addEventListener(
+  'input',
+  e => {
+
+    setK(e.target.value);
+
+  }
+);
+
+
+/* ==============================
+   انیمیشن
+============================== */
+
+function animate(time){
+
+  if(!lastTime){
+
+    lastTime = time;
+
+  }
+
+  const dt =
+    Math.min(
+      50,
+      time - lastTime
+    );
+
+  lastTime = time;
+
+
+  let nextK =
+    K +
+    direction *
+    SPEED *
+    dt /
+    1000;
+
+
+  if(nextK >= MAX_K){
+
+    nextK = MAX_K;
+
+    direction = -1;
+
+  }
+
+
+  if(nextK <= MIN_K){
+
+    nextK = MIN_K;
+
+    direction = 1;
+
+  }
+
+
+  setK(nextK);
+
+
+  requestAnimationFrame(
+    animate
+  );
+}
+
+
+/* ==============================
+   موسیقی
+============================== */
+
+const music =
+  document.getElementById('bgMusic');
+
+const musicBtn =
+  document.getElementById('musicBtn');
+
+const musicIcon =
+  document.getElementById('musicIcon');
+
+const musicText =
+  document.getElementById('musicText');
+
+
+/* حجم صدا */
+
+music.volume = 0.35;
+
+
+/* دکمه پخش / توقف */
+
+musicBtn.addEventListener(
+  'click',
+  async () => {
+
+    try{
+
+      if(music.paused){
+
+        await music.play();
+
+        musicIcon.textContent =
+          '❚❚';
+
+        musicText.textContent =
+          'توقف موسیقی';
+
+        musicBtn.classList.add(
+          'playing'
+        );
+
+      }
+
+      else{
+
+        music.pause();
+
+        musicIcon.textContent =
+          '▶';
+
+        musicText.textContent =
+          'پخش موسیقی';
+
+        musicBtn.classList.remove(
+          'playing'
+        );
+
+      }
+
+    }
+
+    catch(error){
+
+      console.log(
+        'پخش موسیقی انجام نشد:',
+        error
+      );
+
+    }
+
+  }
+);
+
+
+/* وقتی موسیقی تمام شد */
+
+music.addEventListener(
+  'ended',
+  () => {
+
+    musicIcon.textContent =
+      '▶';
+
+    musicText.textContent =
+      'پخش موسیقی';
+
+    musicBtn.classList.remove(
+      'playing'
+    );
+
+  }
+);
+
+
+/* ==============================
+   شروع برنامه
+============================== */
+
+window.addEventListener(
+  'resize',
+  fit
+);
+
+if ('ResizeObserver' in window) {
+  const ro = new ResizeObserver(() => fit());
+  ro.observe(document.querySelector('.app'));
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) fit();
+});
+
+fit();
+
+requestAnimationFrame(
+  animate
+);
+
+})();
+
+</script>
+
+</body>
+</html>
